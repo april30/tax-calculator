@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tax Calculator — 2025 &amp; 2026</title>
+<style>
+  :root{
+    --ink:#101820;
+    --paper:#F6F4EE;
+    --panel:#FFFFFF;
+    --line:#DDD8CC;
+    --accent:#1F5F4F;   /* deep pine — ledger green */
+    --accent-2:#B5482A; /* rust — marginal-rate marker */
+    --muted:#6B6459;
+    --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    padding:32px 20px 60px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header h1{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:30px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  header .tag{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+
+  .layout{display:grid;grid-template-columns:1fr;gap:24px;}
+  @media(min-width:800px){.layout{grid-template-columns:340px 1fr;}}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:22px;
+  }
+  .panel + .panel{margin-top:20px;}
+
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  label{
+    display:block;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color:var(--muted);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  input[type=number]{
+    width:100%;
+    padding:10px 12px;
+    font-family:var(--mono);
+    font-size:16px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  input[type=number]:focus, select:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  select{
+    width:100%;
+    padding:10px 12px;
+    font-family:var(--sans);
+    font-size:14px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  .toggle-group{display:flex;gap:8px;flex-wrap:wrap;}
+  .toggle{
+    flex:1;
+    text-align:center;
+    padding:9px 6px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    cursor:pointer;
+    font-size:13px;
+    background:var(--paper);
+    user-select:none;
+    transition:background .12s, border-color .12s;
+  }
+  .toggle.active{
+    background:var(--ink);
+    color:var(--paper);
+    border-color:var(--ink);
+  }
+
+  .check{
+    display:flex;align-items:center;gap:8px;
+    font-size:13.5px;color:var(--ink);
+    cursor:pointer;
+    margin-top:2px;
+  }
+  .check input{width:15px;height:15px;accent-color:var(--accent);}
+
+  .hint{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.4;}
+
+  /* Results */
+  .headline{
+    display:flex;justify-content:space-between;align-items:baseline;
+    flex-wrap:wrap;gap:10px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;margin-bottom:16px;
+  }
+  .headline .label{font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);}
+  .headline .value{
+    font-family:var(--serif);
+    font-size:38px;
+    font-weight:600;
+    color:var(--accent);
+  }
+  .headline .sub{font-family:var(--mono);font-size:12px;color:var(--muted);}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:20px;}
+  @media(min-width:520px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+  .stat{background:var(--panel);padding:14px 12px;}
+  .stat .k{font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:4px;}
+  .stat .v{font-family:var(--mono);font-size:18px;font-weight:600;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{
+    text-align:left;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--muted);
+    font-weight:600;
+    padding:6px 8px;
+    border-bottom:1px solid var(--ink);
+  }
+  th:not(:first-child), td:not(:first-child){text-align:right;font-family:var(--mono);}
+  td{padding:7px 8px;border-bottom:1px solid var(--line);}
+  tr.marginal td{background:#FBEFE9;font-weight:600;}
+  tr.zero td{color:var(--muted);}
+
+  .section-title{
+    font-family:var(--serif);
+    font-size:15px;
+    font-weight:600;
+    margin:0 0 12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-title .n{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--paper);
+    background:var(--ink);
+    width:18px;height:18px;
+    border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+
+  .bar-wrap{margin-top:18px;}
+  .bar{
+    height:26px;
+    display:flex;
+    border-radius:2px;
+    overflow:hidden;
+    border:1px solid var(--ink);
+  }
+  .bar div{height:100%;}
+  .bar-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;}
+  .bar-legend span{display:inline-flex;align-items:center;gap:5px;color:var(--muted);}
+  .dot{width:9px;height:9px;border-radius:1px;display:inline-block;}
+
+  footer{
+    margin-top:28px;
+    font-size:11px;
+    color:var(--muted);
+    line-height:1.6;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Tax Ledger</h1>
+      <div class="tag">US federal + California income tax estimator</div>
+    </div>
+    <div class="tag" id="taxYearTag">TAX YEAR 2026</div>
+  </header>
+
+  <div class="layout">
+    <!-- INPUTS -->
+    <div>
+      <div class="panel">
+        <div class="field">
+          <label>Tax year</label>
+          <div class="toggle-group" id="yearToggle">
+            <div class="toggle active" data-year="2026">2026</div>
+            <div class="toggle" data-year="2025">2025</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Filing status</label>
+          <select id="filingStatus">
+            <option value="single">Single</option>
+            <option value="mfj">Married filing jointly</option>
+            <option value="hoh">Head of household</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="grossIncome">Gross annual income ($)</label>
+          <input type="number" id="grossIncome" value="150000" min="0" step="1000">
+        </div>
+
+        <div class="field">
+          <label for="preTax">Pre-tax deductions ($) — 401(k), HSA, etc.</label>
+          <input type="number" id="preTax" value="12000" min="0" step="500">
+        </div>
+
+        <div class="field">
+          <label>Deduction method</label>
+          <div class="toggle-group" id="deductionToggle">
+            <div class="toggle active" data-mode="standard">Standard</div>
+            <div class="toggle" data-mode="itemized">Itemized</div>
+          </div>
+        </div>
+
+        <div class="field" id="itemizedField" style="display:none;">
+          <label for="itemizedAmount">Itemized deduction total ($)</label>
+          <input type="number" id="itemizedAmount" value="0" min="0" step="500">
+        </div>
+
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" id="includeCA" checked>
+            Include California state income tax
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" id="includeFica" checked>
+            Include Social Security &amp; Medicare (FICA)
+          </label>
+        </div>
+
+        <div class="hint">
+          Estimates ordinary income tax only — no capital gains, credits (e.g. Child Tax Credit),
+          NIIT, or CA SDI/mental-health surtax beyond what's noted below. For planning, not filing.
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="panel">
+      <div class="headline">
+        <div>
+          <div class="label">Total tax</div>
+          <div class="value" id="totalTax">$0</div>
+          <div class="sub" id="totalTaxSub"></div>
+        </div>
+        <div style="text-align:right;">
+          <div class="label">Take-home (annual)</div>
+          <div class="value" id="takeHome" style="color:var(--ink);">$0</div>
+          <div class="sub" id="takeHomeMonthly"></div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="k">Effective rate</div><div class="v" id="effRate">0%</div></div>
+        <div class="stat"><div class="k">Marginal rate</div><div class="v" id="marRate">0%</div></div>
+        <div class="stat"><div class="k">Taxable income</div><div class="v" id="taxableIncome">$0</div></div>
+        <div class="stat"><div class="k">Per paycheck (bi-wk)</div><div class="v" id="perPaycheck">$0</div></div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar" id="incomeBar"></div>
+        <div class="bar-legend" id="barLegend"></div>
+      </div>
+
+      <div style="margin-top:26px;">
+        <p class="section-title"><span class="n">1</span> Federal bracket breakdown</p>
+        <table>
+          <thead><tr><th>Rate</th><th>Bracket</th><th>Tax in bracket</th></tr></thead>
+          <tbody id="fedTable"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:22px;" id="caSection">
+        <p class="section-title"><span class="n">2</span> California bracket breakdown</p>
+        <table>
+          <thead><tr><th>Rate</th><th>Bracket</th><th>Tax in bracket</th></tr></thead>
+          <tbody id="caTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Federal brackets: IRS Revenue Procedure 2025-32 (tax year 2026) / 2024-40 (tax year 2025).
+    California brackets: CA Franchise Tax Board schedules, most recently published figures (2025;
+    2026 CA thresholds were not yet finalized as of this build, so 2026 mode reuses 2025 CA brackets
+    as an approximation — inflation adjustments are typically small, low single digits). FICA:
+    6.2% Social Security up to the annual wage base + 1.45% Medicare (+0.9% Additional Medicare
+    Tax above $200,000 single / $250,000 MFJ). This tool gives estimates for planning purposes —
+    it is not tax advice and doesn't replace a preparer or the IRS/FTB's own calculators.
+  </footer>
+</div>
+
+<script>
+const DATA = {
+  2026: {
+    std: { single: 16100, mfj: 32200, hoh: 24150 },
+    fed: {
+      single: [[0,.10],[12400,.12],[50400,.22],[105700,.24],[201775,.32],[256225,.35],[640600,.37]],
+      mfj:    [[0,.10],[24800,.12],[100800,.22],[211400,.24],[403550,.32],[512450,.35],[768700,.37]],
+      hoh:    [[0,.10],[17700,.12],[67450,.22],[105700,.24],[201775,.32],[256200,.35],[640600,.37]]
+    },
+    ssWageBase: 184500
+  },
+  2025: {
+    std: { single: 15750, mfj: 31500, hoh: 23625 },
+    fed: {
+      single: [[0,.10],[11925,.12],[48475,.22],[103350,.24],[197300,.32],[250525,.35],[626350,.37]],
+      mfj:    [[0,.10],[23850,.12],[96950,.22],[206700,.24],[394600,.32],[501050,.35],[751600,.37]],
+      hoh:    [[0,.10],[17000,.12],[64850,.22],[103350,.24],[197300,.32],[250500,.35],[626350,.37]]
+    },
+    ssWageBase: 176100
+  }
+};
+// California brackets (2025 schedule, reused as approximation for 2026)
+const CA_BRACKETS = {
+  single: [[0,.01],[11079,.02],[26264,.04],[41452,.06],[57542,.08],[72724,.093],[371479,.103],[445771,.113],[677274,.123]],
+  mfj:    [[0,.01],[22158,.02],[52528,.04],[82904,.06],[115084,.08],[145448,.093],[742958,.103],[891542,.113],[1354548,.123]],
+  hoh:    [[0,.01],[22173,.02],[52530,.04],[67716,.06],[83805,.08],[98990,.093],[505208,.103],[606251,.113],[1000000,.123]]
+};
+const CA_STD = { single: 5540, mfj: 11080, hoh: 5540 };
+
+function bracketTax(income, brackets){
+  let tax = 0, rows = [], marginal = brackets[0][1];
+  for(let i=0;i<brackets.length;i++){
+    const lo = brackets[i][0];
+    const hi = i+1<brackets.length ? brackets[i+1][0] : Infinity;
+    const rate = brackets[i][1];
+    if(income > lo){
+      const taxedAmt = Math.min(income,hi) - lo;
+      const t = taxedAmt * rate;
+      tax += t;
+      rows.push({rate, lo, hi, taxedAmt, t, applies: taxedAmt>0});
+      if(income > lo) marginal = rate;
+    } else {
+      rows.push({rate, lo, hi, taxedAmt:0, t:0, applies:false});
+    }
+  }
+  return {tax, rows, marginal};
+}
+
+function fmt(n){
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+function fmtRange(lo,hi){
+  if(hi===Infinity) return fmt(lo) + '+';
+  return fmt(lo) + ' – ' + fmt(hi);
+}
+
+function calc(){
+  const year = document.querySelector('#yearToggle .toggle.active').dataset.year;
+  const status = document.getElementById('filingStatus').value;
+  const gross = parseFloat(document.getElementById('grossIncome').value) || 0;
+  const preTax = parseFloat(document.getElementById('preTax').value) || 0;
+  const mode = document.querySelector('#deductionToggle .toggle.active').dataset.mode;
+  const itemized = parseFloat(document.getElementById('itemizedAmount').value) || 0;
+  const includeCA = document.getElementById('includeCA').checked;
+  const includeFica = document.getElementById('includeFica').checked;
+
+  const yd = DATA[year];
+  const agi = Math.max(0, gross - preTax);
+  const stdDed = yd.std[status];
+  const fedDeduction = mode === 'standard' ? stdDed : itemized;
+  const fedTaxable = Math.max(0, agi - fedDeduction);
+
+  const fed = bracketTax(fedTaxable, yd.fed[status]);
+
+  // California
+  const caStdDed = CA_STD[status];
+  const caDeduction = mode === 'standard' ? caStdDed : itemized;
+  const caTaxable = Math.max(0, agi - caDeduction);
+  const ca = includeCA ? bracketTax(caTaxable, CA_BRACKETS[status]) : {tax:0, rows:[], marginal:0};
+  let caMillionaireSurtax = 0;
+  if(includeCA && caTaxable > 1000000){
+    caMillionaireSurtax = (caTaxable - 1000000) * 0.01;
+  }
+
+  // FICA (on gross wages, not reduced by 401k for SS/Medicare in most cases... but 401k traditional does reduce FICA wages typically NOT for SS/Medicare, only income tax. Keep simple: FICA on gross.)
+  let ss = 0, medicare = 0, addlMedicare = 0;
+  if(includeFica){
+    ss = Math.min(gross, yd.ssWageBase) * 0.062;
+    medicare = gross * 0.0145;
+    const addlThreshold = status === 'mfj' ? 250000 : 200000;
+    if(gross > addlThreshold) addlMedicare = (gross - addlThreshold) * 0.009;
+  }
+  const fica = ss + medicare + addlMedicare;
+
+  const totalTax = fed.tax + ca.tax + caMillionaireSurtax + fica;
+  const takeHome = gross - totalTax - preTax; // preTax withheld from paycheck, not "take home" spendable but shown separately
+  const spendableTakeHome = gross - totalTax; // includes preTax contributions going into retirement, simpler: net of taxes only
+
+  const effRate = gross > 0 ? (totalTax / gross) * 100 : 0;
+  const marRate = Math.max(fed.marginal, ca.marginal) * 100;
+
+  // ---- render ----
+  document.getElementById('taxYearTag').textContent = 'TAX YEAR ' + year;
+  document.getElementById('totalTax').textContent = fmt(totalTax);
+  document.getElementById('totalTaxSub').textContent =
+    'Fed ' + fmt(fed.tax) + (includeCA ? ' · CA ' + fmt(ca.tax + caMillionaireSurtax) : '') + (includeFica ? ' · FICA ' + fmt(fica) : '');
+  document.getElementById('takeHome').textContent = fmt(spendableTakeHome);
+  document.getElementById('takeHomeMonthly').textContent = fmt(spendableTakeHome/12) + ' / mo';
+  document.getElementById('effRate').textContent = effRate.toFixed(1) + '%';
+  document.getElementById('marRate').textContent = (marRate).toFixed(0) + '%';
+  document.getElementById('taxableIncome').textContent = fmt(fedTaxable);
+  document.getElementById('perPaycheck').textContent = fmt(spendableTakeHome/26);
+
+  // bracket tables
+  const fedBody = document.getElementById('fedTable');
+  fedBody.innerHTML = '';
+  fed.rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    if(!r.applies) tr.className='zero';
+    if(r.rate === fed.marginal && r.applies) tr.className='marginal';
+    tr.innerHTML = `<td>${(r.rate*100).toFixed(0)}%</td><td>${fmtRange(r.lo,r.hi)}</td><td>${fmt(r.t)}</td>`;
+    fedBody.appendChild(tr);
+  });
+
+  const caSectionEl = document.getElementById('caSection');
+  if(includeCA){
+    caSectionEl.style.display = 'block';
+    const caBody = document.getElementById('caTable');
+    caBody.innerHTML = '';
+    ca.rows.forEach(r=>{
+      const tr = document.createElement('tr');
+      if(!r.applies) tr.className='zero';
+      if(r.rate === ca.marginal && r.applies) tr.className='marginal';
+      tr.innerHTML = `<td>${(r.rate*100).toFixed(1)}%</td><td>${fmtRange(r.lo,r.hi)}</td><td>${fmt(r.t)}</td>`;
+      caBody.appendChild(tr);
+    });
+    if(caMillionaireSurtax > 0){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>+1.0%</td><td>Mental health surtax, $1M+</td><td>${fmt(caMillionaireSurtax)}</td>`;
+      caBody.appendChild(tr);
+    }
+  } else {
+    caSectionEl.style.display = 'none';
+  }
+
+  // bar
+  const bar = document.getElementById('incomeBar');
+  const legend = document.getElementById('barLegend');
+  const segs = [
+    {label:'Take-home', val: Math.max(spendableTakeHome,0), color:'#1F5F4F'},
+    {label:'Federal tax', val: fed.tax, color:'#B5482A'},
+  ];
+  if(includeCA) segs.push({label:'CA tax', val: ca.tax + caMillionaireSurtax, color:'#C98A4B'});
+  if(includeFica) segs.push({label:'FICA', val: fica, color:'#5B6B73'});
+  const total = segs.reduce((a,s)=>a+s.val,0) || 1;
+  bar.innerHTML = '';
+  legend.innerHTML = '';
+  segs.forEach(s=>{
+    const pct = (s.val/total*100).toFixed(2);
+    const div = document.createElement('div');
+    div.style.width = pct+'%';
+    div.style.background = s.color;
+    div.title = s.label + ': ' + fmt(s.val);
+    bar.appendChild(div);
+    const leg = document.createElement('span');
+    leg.innerHTML = `<span class="dot" style="background:${s.color}"></span>${s.label} — ${fmt(s.val)} (${pct}%)`;
+    legend.appendChild(leg);
+  });
+}
+
+// events
+document.querySelectorAll('#yearToggle .toggle').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('#yearToggle .toggle').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    calc();
+  });
+});
+document.querySelectorAll('#deductionToggle .toggle').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('#deductionToggle .toggle').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('itemizedField').style.display = el.dataset.mode==='itemized' ? 'block':'none';
+    calc();
+  });
+});
+['grossIncome','preTax','itemizedAmount','filingStatus'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', calc);
+  document.getElementById(id).addEventListener('change', calc);
+});
+document.getElementById('includeCA').addEventListener('change', calc);
+document.getElementById('includeFica').addEventListener('change', calc);
+
+calc();
+</script>
+</body>
+</html>
