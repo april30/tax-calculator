@@ -14,3 +14,14 @@ A single-file, client-side US federal + California income tax estimator.
 ## Disclaimer
 For planning purposes only. Not tax advice. Does not account for capital
 gains, tax credits (Child Tax Credit, EITC, etc.), NIIT, or CA SDI.
+
+## Python CLI version
+
+`tax_calculator.py` — same logic, no dependencies (standard library only).
+
+```bash
+python3 tax_calculator.py --income 150000 --status single --pretax 12000
+```
+
+Options: `--status {single,mfj,hoh}`, `--pretax`, `--itemize`, `--year {2025,2026}`,
+`--no-ca`, `--no-fica`.
